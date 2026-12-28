@@ -115,7 +115,7 @@ void NachteuleProcessor::render(float *l, float *r, int n)
         if (untilControls <= 0) { controls(); untilControls = 32; }
         int part = juce::jmin(n, untilControls); for (int i = 0; i < waiting; i++) part = juce::jmin(part, juce::jmax(1, moves[i].in));
         engine.render(mid, side, part); const float level = juce::Decibels::decibelsToGain(value(VOL), -30.0f);
-        for (int i = 0; i < part; i++) { pre.run(mid[i], side[i], l[i], r[i]); sag.run(l[i], r[i]); vol += (level - vol) * 0.002f; l[i] *= vol * 0.45f; r[i] *= vol * 0.45f; fx.run(l[i], r[i]); }
+        for (int i = 0; i < part; i++) { pre.run(mid[i], side[i], l[i], r[i]); sag.run(l[i], r[i]); l[i] *= 0.45f; r[i] *= 0.45f; fx.run(l[i], r[i]); vol += (level - vol) * 0.002f; l[i] *= vol * HEADROOM; r[i] *= vol * HEADROOM; }
         l += part; r += part; n -= part; untilControls -= part;
         for (int i = 0; i < waiting; i++) moves[i].in -= part;
         for (int i = 0; i < waiting;) { if (moves[i].in > 0) { i++; continue; } const Move h = moves[i]; for (int j = i + 1; j < waiting; j++) moves[j - 1] = moves[j]; waiting--; run(h); }
@@ -170,6 +170,7 @@ void NachteuleProcessor::setStateInformation(const void *data, int size)
                 auto c = t.getChildWithProperty("id", DEF[p].id); const float v = c.isValid() ? (float)c.getProperty("value", 0.0) : 0.0f;
                 if (c.isValid() && std::isfinite(v)) c.setProperty("value", fromBefore(p, v, curve), nullptr);
             }
+            if ((int)t.getProperty("curve", 1) < 3) if (auto c = t.getChildWithProperty("id", DEF[VOL].id); c.isValid()) { const float v = (float)c.getProperty("value", 0.0); if (std::isfinite(v)) c.setProperty("value", volumeBefore(v), nullptr); }
             uiScale = (double)t.getProperty("uiScale", 0.0);
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
             midiLearn.load(t, *this); apvts.replaceState(t);

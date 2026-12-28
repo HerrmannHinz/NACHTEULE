@@ -5,6 +5,7 @@
 - The same touch on a key that still rings is as loud as the first one. It came out up to 9 dB louder or 6 dB softer, depending on the moment.
 - Even keys: soft notes are less far below hard ones, middle and high keys follow the touch like the low ones, neighbours differ less. SAG HEAVY asks for less force.
 - BELL is heard up to the high keys, HAMMER also with BELL at 0, NOISE from the first half of its way on. Older projects and own sounds keep their NOISE.
+- 12 dB of headroom: with VOLUME at 0 nothing leaves above -12 dBFS, however hard you play, and VOLUME at +12 dB never clips. VOLUME comes last now, after the guard, so turning up no longer squeezes. Projects from 1.3 stay as loud as they were (up to VOLUME +3 dB). New ones are 9 dB softer.
 - CLEAR LOW: the order in which the keys of a chord arrive no longer changes its level.
 - VELVET and NEON FOG: the upper octaves are no longer lost.
 - The sustain pedal can no longer be taken by MIDI Learn. Shift while turning a knob does not jump. VOLUME shows OFF at its end. No hanging notes after a bypass.

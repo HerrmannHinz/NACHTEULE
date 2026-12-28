@@ -35,6 +35,9 @@ inline const char *const GROUP[NPARAM] = { "tine", "tine", "tine", "tine", "tine
 struct Set { int p; float v; };
 /* DECAY and NOISE got a new way after 1.0 ("curve" 2 in a project, "format" 2 in a sound) */
 constexpr int CURVE = 3;      /* 3: NOISE again, heard over the whole way */
+/* the guard holds the sound at 0.7 (-3 dBFS), then this: with VOLUME at 0 nothing leaves above -12 dBFS, with VOLUME at +12 dB nothing above 0 */
+constexpr float HEADROOM = 0.2512f / 0.7f;
+inline float volumeBefore(float v) { return std::min(DEF[VOL].hi, v <= DEF[VOL].lo ? v : v - 20 * std::log10(HEADROOM)); }      /* an older project stays as loud as it was, as far as the knob goes */
 inline float fromBefore(int p, float v, int curve) { return p == DECAY && curve < 2 ? ne::standsAt(ne::decayOf, v, DEF[p].lo, DEF[p].hi) : p == NOISE && curve < 3 ? ne::standsAt(ne::noiseOf, curve < 2 ? v : ne::noiseOf2(v), DEF[p].lo, DEF[p].hi) : v; }
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()

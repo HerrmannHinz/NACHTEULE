@@ -70,6 +70,7 @@ int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; const juce::String what = argc > 1 ? argv[1] : ""; NachteuleProcessor p; p.setPlayConfigDetails(0, 2, SR, 64);
     if (argc > 2) p.setCurrentProgram(atoi(argv[2]));
+    for (int i = 1; i < argc; i++) { const juce::String t(argv[i]); if (!t.contains("=")) continue; for (int q = 0; q < nt::NPARAM; q++) if (t.upToFirstOccurrenceOf("=", false, false) == nt::DEF[q].id) set(p, q, t.fromFirstOccurrenceOf("=", false, false).getFloatValue()); for (int k = i; k + 1 < argc; k++) argv[k] = argv[k + 1]; argc--; i--; }      /* id=value anywhere: a knob on top of the preset */
     auto sag = [&](int s) { set(p, nt::SAG, (float)s); };
     if (what == "keys") {
         sag(atoi(argv[3])); set(p, nt::VDEPTH, 0);
@@ -114,6 +115,12 @@ int main(int argc, char **argv)
         const auto t = play(p, e, sec); juce::AudioBuffer<float> b(2, (int)t.l.size()); b.copyFrom(0, 0, t.l.data(), (int)t.l.size()); b.copyFrom(1, 0, t.r.data(), (int)t.r.size());
         const double g = std::min(-20 - lufs(t, 0, sec), -1 - peak(t)); b.applyGain((float)std::pow(10, g / 20)); std::cout << argv[3] << ": " << juce::String(lufs(t, 0, sec) + g, 1) << " LUFS\n";
         juce::File f(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3])); f.deleteFile(); juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatWriter> o(w.createWriterFor(new juce::FileOutputStream(f), SR, 2, 24, {}, 0)); if (o != nullptr) o->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
+    } else if (what == "headroom") {      /* peaks in dBFS: the phrase, a hard chord, ten keys as hard as it goes, each preset; SAG off, the loudest case */
+        for (int i = 0; i < p.getNumPrograms(); i++) { p.setCurrentProgram(i); sag(0); std::vector<Ev> c, t; for (int n : { 41, 53, 60, 63, 67 }) c.push_back({ 0.05, on(n, 110) }); for (int n : { 29, 36, 41, 48, 53, 56, 60, 63, 67, 72 }) for (double at : { 0.05, 0.55, 1.05 }) t.push_back({ at, on(n, 127) });
+            std::cout << p.getProgramName(i).paddedRight(' ', 18); printf("phrase %6.1f  chord %6.1f  ten keys %6.1f\n", peak(play(p, phrase(), 7.2)), peak(play(p, c, 1.5)), peak(play(p, t, 2))); }
+    } else if (what == "note" && argc > 5) {      /* PRESET KEY FILE.wav VEL...: one stroke per velocity, 3 s each, dry and mono, as loud as it comes */
+        set(p, nt::VDEPTH, 0); set(p, nt::SPREAD, 0); set(p, nt::CMIX, 0); set(p, nt::DMIX, 0); set(p, nt::RMIX, 0); sag(0); juce::File f(juce::File::getCurrentWorkingDirectory().getChildFile(argv[4])); f.deleteFile(); juce::WavAudioFormat w;
+        std::unique_ptr<juce::AudioFormatWriter> o(w.createWriterFor(new juce::FileOutputStream(f), SR, 1, 24, {}, 0)); for (int a = 5; a < argc; a++) { const auto t = play(p, { { 0.0, on(atoi(argv[3]), atoi(argv[a])) } }, 3.0); const float *c[1] = { t.l.data() }; o->writeFromFloatArrays(c, 1, (int)t.l.size()); }
     } else std::cout << "ne_probe keys|repeat|touch|knobs|presets|demo ...\n";
     return 0;
 }
