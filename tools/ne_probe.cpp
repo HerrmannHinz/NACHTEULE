@@ -7,7 +7,7 @@
      ne_probe knobs PRESET               every knob at its low end, start and high end: how much is heard of it
      ne_probe presets                    every preset with the same phrase: loudness, peak, guard
      ne_probe attack|width PRESET        a knob in the stroke itself; how wide it gets
-     ne_probe demo PRESET FILE.wav phrase|again|scale|bell     to listen to */
+     ne_probe demo PRESET FILE.wav phrase|again|scale|bell|ballade|evening|solo|@notes.txt     to listen to */
 #include "../src/PluginProcessor.h"
 #include <juce_dsp/juce_dsp.h>
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -66,6 +66,43 @@ static std::vector<Ev> phrase()
         int k = 0; for (int n : { c[4] + 12, c[3] + 12, c[2] + 12 }) { e.push_back({ t + 0.8 + 0.25 * k, on(n, 70 + 14 * k) }); e.push_back({ t + 1.0 + 0.25 * k, off(n) }); k++; } t += 1.7; }
     return e;
 }
+/* melodies played with touch: beat, key, velocity, length in beats */
+struct N { double at; int key, vel; double len; };
+static std::vector<Ev> played(const std::vector<N> &m, double bpm, double pedalEvery)
+{
+    std::vector<Ev> e; const double b = 60 / bpm; double end = 0; int i = 0;
+    for (auto &n : m) { const double late = 0.004 * ((i * 7) % 5 - 2) + (n.vel < 60 ? 0.006 : 0); i++; const double t = std::max(0.02, 0.1 + n.at * b + late); e.push_back({ t, on(n.key, n.vel) }); e.push_back({ t + n.len * b * 0.96, off(n.key) }); end = std::max(end, n.at + n.len); }
+    if (pedalEvery > 0) for (double p = 0; p < end; p += pedalEvery) { e.push_back({ 0.1 + p * b + 0.12, juce::MidiMessage::controllerEvent(1, 64, 127) }); e.push_back({ 0.1 + (p + pedalEvery) * b - 0.02, juce::MidiMessage::controllerEvent(1, 64, 0) }); }
+    return e;
+}
+static std::vector<Ev> melody(const juce::String &k)
+{
+    std::vector<N> m; auto chord = [&](double at, std::vector<int> keys, int vel, double len, double roll) { int i = 0; for (int n : keys) { m.push_back({ at + i * roll, n, vel + (i == 0 ? 6 : 2 * i), len }); i++; } };
+    if (k == "ballade") {
+        const std::vector<std::vector<int>> c { { 41, 56, 60, 63, 67 }, { 46, 56, 60, 61, 65 }, { 39, 55, 60, 61, 65 }, { 44, 55, 58, 60, 63 }, { 37, 56, 60, 63, 65 }, { 36, 52, 58, 63, 68 }, { 41, 56, 60, 63, 67 }, { 41, 53, 60, 63, 67 } };
+        const int v[8] = { 46, 52, 50, 56, 62, 66, 48, 40 }; for (int b = 0; b < 8; b++) chord(b * 4, c[(size_t)b], v[b], b == 7 ? 5 : 3.8, 0.03);
+        for (const N &n : std::vector<N> { { 0.5, 72, 62, .5 }, { 1, 75, 72, .5 }, { 1.5, 79, 86, .5 }, { 2, 80, 98, 1 }, { 3, 79, 74, .5 }, { 3.5, 75, 58, .5 }, { 4, 77, 90, 1.5 }, { 5.5, 75, 60, .5 }, { 6, 73, 66, .5 }, { 6.5, 72, 54, .5 }, { 7, 68, 48, 1 },
+            { 8.5, 67, 52, .5 }, { 9, 70, 64, .5 }, { 9.5, 72, 76, .5 }, { 10, 77, 100, 1 }, { 11, 75, 78, .5 }, { 11.5, 73, 60, .5 }, { 12, 75, 84, 2 }, { 14.5, 72, 50, .5 }, { 15, 70, 58, .5 }, { 15.5, 72, 66, .5 },
+            { 16, 80, 108, 1 }, { 17, 79, 84, .5 }, { 17.5, 75, 66, .5 }, { 18, 72, 74, .5 }, { 18.5, 75, 60, .5 }, { 19, 77, 72, 1 }, { 20, 76, 100, 1 }, { 21, 75, 72, .5 }, { 21.5, 73, 62, .5 }, { 22, 70, 72, .5 }, { 22.5, 68, 56, .5 }, { 23, 67, 48, 1 },
+            { 24, 68, 72, .5 }, { 24.5, 67, 54, .5 }, { 25, 63, 46, 1 }, { 26, 72, 60, 1 }, { 27, 75, 74, 1 }, { 28, 79, 86, 3 }, { 30, 84, 42, 3 } }) m.push_back(n);
+        return played(m, 74, 4);
+    }
+    if (k.startsWith("@")) {      /* a text file: "tempo pedal", then a line per note: beat key velocity length */
+        juce::StringArray l; l.addLines(juce::File::getCurrentWorkingDirectory().getChildFile(k.substring(1)).loadFileAsString()); auto num = [](const juce::String &t) { std::vector<double> v; for (auto &x : juce::StringArray::fromTokens(t, " ", "")) if (x.isNotEmpty()) v.push_back(x.getDoubleValue()); return v; };
+        const auto head = num(l[0]); for (int i = 1; i < l.size(); i++) { const auto v = num(l[i]); if (v.size() == 4) m.push_back({ v[0], (int)v[1], (int)v[2], v[3] }); } return head.size() == 2 ? played(m, head[0], head[1]) : std::vector<Ev> {};
+    }
+    if (k == "evening") {      /* a slow melody with a few low notes and thirds under it, question and answer: the answer always softer */
+        for (const N &n : std::vector<N> { { 0, 50, 58, 4 }, { .1, 57, 46, 4 }, { .5, 69, 70, .5 }, { 1, 72, 80, .5 }, { 1.5, 74, 92, 1.5 }, { 3, 72, 62, .5 }, { 3.5, 69, 54, .5 }, { 4, 55, 56, 4 }, { 4.1, 59, 42, 4 }, { 4.5, 67, 48, .5 }, { 5, 69, 54, .5 }, { 5.5, 71, 60, 1.5 }, { 7, 69, 44, 1 },
+            { 8, 48, 62, 4 }, { 8.1, 55, 48, 4 }, { 8.5, 71, 76, .5 }, { 9, 74, 88, .5 }, { 9.5, 76, 102, 1.5 }, { 9.5, 72, 78, 1.5 }, { 11, 74, 70, .5 }, { 11.5, 71, 58, .5 }, { 12, 53, 54, 4 }, { 12.1, 57, 44, 4 }, { 12.5, 72, 52, .5 }, { 13, 71, 48, .5 }, { 13.5, 69, 56, 1.5 }, { 15, 64, 42, 1 },
+            { 16, 46, 66, 4 }, { 16.1, 58, 52, 4 }, { 16.5, 74, 84, .5 }, { 17, 77, 98, .5 }, { 17.5, 81, 114, 1.5 }, { 17.5, 77, 86, 1.5 }, { 19, 79, 78, .5 }, { 19.5, 77, 66, .5 }, { 20, 45, 60, 4 }, { 20.1, 55, 48, 4 }, { 20.5, 76, 72, .5 }, { 21, 73, 62, .5 }, { 21.5, 76, 82, 1 }, { 22.5, 74, 58, .5 }, { 23, 73, 50, 1 },
+            { 24, 50, 52, 6 }, { 24.1, 57, 42, 6 }, { 24.5, 74, 66, 1 }, { 25.5, 72, 52, .5 }, { 26, 69, 46, 1 }, { 27, 65, 40, 1 }, { 28, 64, 50, 3 }, { 28.05, 69, 38, 3 } }) m.push_back(n);
+        return played(m, 66, 4);
+    }
+    /* solo: one voice, from very soft to hard and back, the same key more than once */
+    for (const N &n : std::vector<N> { { 0, 60, 34, 1 }, { 1, 63, 40, .5 }, { 1.5, 65, 46, .5 }, { 2, 67, 54, 1.5 }, { 3.5, 67, 40, .5 }, { 4, 70, 60, 1 }, { 5, 67, 50, .5 }, { 5.5, 65, 46, .5 }, { 6, 63, 56, 2 }, { 8, 72, 66, .5 }, { 8.5, 72, 66, .5 }, { 9, 72, 78, .5 }, { 9.5, 75, 86, .5 }, { 10, 77, 94, 1 }, { 11, 75, 70, .5 }, { 11.5, 72, 60, .5 }, { 12, 79, 102, 1.5 }, { 13.5, 77, 74, .5 }, { 14, 75, 82, .5 }, { 14.5, 72, 64, .5 }, { 15, 70, 58, 1 },
+        { 16, 82, 112, 1 }, { 17, 79, 88, .5 }, { 17.5, 77, 76, .5 }, { 18, 79, 108, .5 }, { 18.5, 79, 70, .5 }, { 19, 75, 84, .5 }, { 19.5, 72, 66, .5 }, { 20, 84, 122, 2 }, { 22, 82, 86, .5 }, { 22.5, 79, 72, .5 }, { 23, 75, 60, .5 }, { 23.5, 72, 52, .5 }, { 24, 70, 62, 1 }, { 25, 67, 48, .5 }, { 25.5, 65, 42, .5 }, { 26, 63, 50, 1 }, { 27, 58, 40, 1 }, { 28, 60, 34, 4 }, { 28, 48, 44, 4 }, { 28.05, 55, 38, 4 } }) m.push_back(n);
+    return played(m, 88, 2);
+}
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; const juce::String what = argc > 1 ? argv[1] : ""; NachteuleProcessor p; p.setPlayConfigDetails(0, 2, SR, 64);
@@ -106,14 +143,15 @@ int main(int argc, char **argv)
             for (int i = 0; i < 5; i++) { p.param(q)->setValueNotifyingHost(0.25f * i); const auto t = play(p, phrase(), 7.0); double m = 0, s = 0; for (size_t k = 0; k < t.l.size(); k++) { m += std::pow(t.l[k] + t.r[k], 2); s += std::pow(t.l[k] - t.r[k], 2); } printf(" %6.1f", 10 * std::log10(s / m + 1e-12)); } printf("\n"); }
     } else if (what == "presets") { sag(3);
         for (int i = 0; i < p.getNumPrograms(); i++) { p.setCurrentProgram(i); const auto t = play(p, phrase(), 7.2); std::cout << p.getProgramName(i).paddedRight(' ', 16); printf(" %.1f LUFS  peak %.1f dB\n", lufs(t, 0.1, 7.0), peak(t)); }
-    } else if (what == "demo" && argc > 4) {      /* PRESET FILE.wav phrase|again|scale|bell: all files equally loud (-20 LUFS) */
+    } else if (what == "demo" && argc > 4) {      /* PRESET FILE.wav phrase|again|scale|bell: all files equally loud (-26 LUFS, peaks at most -12 dBFS) */
         sag(3); const juce::String k(argv[4]); std::vector<Ev> e; double sec = 9;
         if (k == "again") { sec = 15; e.push_back({ 0.0, juce::MidiMessage::controllerEvent(1, 64, 127) }); double t = 0.1; for (int key : { 43, 55, 67 }) { for (int i = 0; i < 12; i++, t += 0.3) { e.push_back({ t, on(key, 80) }); e.push_back({ t + 0.2, off(key) }); } e.push_back({ t, juce::MidiMessage::controllerEvent(1, 64, 0) }); t += 0.8; e.push_back({ t - 0.1, juce::MidiMessage::controllerEvent(1, 64, 127) }); } }
         else if (k == "scale") { sec = 18; double t = 0.1; for (int v : { 45, 80, 115 }) { for (int n : { 41, 44, 46, 48, 51, 53, 56, 58, 60, 63, 65, 68, 70, 72, 75, 77, 80, 82, 84 }) { e.push_back({ t, on(n, v) }); e.push_back({ t + 0.24, off(n) }); t += 0.27; } t += 0.5; } }
+        else if (k == "ballade" || k == "evening" || k == "solo" || k.startsWith("@")) { e = melody(k); sec = 0; for (auto &x : e) sec = std::max(sec, x.at); sec += 2.5; }
         else e = phrase();
         if (k == "bell") set(p, nt::BELL, 2);
         const auto t = play(p, e, sec); juce::AudioBuffer<float> b(2, (int)t.l.size()); b.copyFrom(0, 0, t.l.data(), (int)t.l.size()); b.copyFrom(1, 0, t.r.data(), (int)t.r.size());
-        const double g = std::min(-20 - lufs(t, 0, sec), -1 - peak(t)); b.applyGain((float)std::pow(10, g / 20)); std::cout << argv[3] << ": " << juce::String(lufs(t, 0, sec) + g, 1) << " LUFS\n";
+        const double g = std::min(-26 - lufs(t, 0, sec), -12 - peak(t)); b.applyGain((float)std::pow(10, g / 20)); std::cout << argv[3] << ": " << juce::String(lufs(t, 0, sec) + g, 1) << " LUFS\n";
         juce::File f(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3])); f.deleteFile(); juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatWriter> o(w.createWriterFor(new juce::FileOutputStream(f), SR, 2, 24, {}, 0)); if (o != nullptr) o->writeFromAudioSampleBuffer(b, 0, b.getNumSamples());
     } else if (what == "headroom") {      /* peaks in dBFS: the phrase, a hard chord, ten keys as hard as it goes, each preset; SAG off, the loudest case */
         for (int i = 0; i < p.getNumPrograms(); i++) { p.setCurrentProgram(i); sag(0); std::vector<Ev> c, t; for (int n : { 41, 53, 60, 63, 67 }) c.push_back({ 0.05, on(n, 110) }); for (int n : { 29, 36, 41, 48, 53, 56, 60, 63, 67, 72 }) for (double at : { 0.05, 0.55, 1.05 }) t.push_back({ at, on(n, 127) });

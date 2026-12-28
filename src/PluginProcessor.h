@@ -65,7 +65,11 @@ inline const std::vector<Preset> &presets()
         /* reedy and nasal, with a tremble */
         { "IMBISSBUDE", { { SPREAD, 0.1f }, { VOICING, 0.9f }, { DISTANCE, 0.9f }, { HAMMER, 0.2f }, { DECAY, 0.85f }, { NOISE, 1.2f }, { COMP, 0.35f }, { DRIVE, 0.38f }, { LOW, -4 }, { MID, 7 }, { FREQ, 1000 }, { HIGH, 2 }, { VRATE, 5.8f }, { VDEPTH, 0.35f }, { VWAVE, 3 }, { RMIX, 0.1f }, { RDECAY, 0.8f } } },
         /* the way home: pads of tine, far away */
-        { "HEIMWEG", { { SPREAD, 0.9f }, { VOICING, 0 }, { DISTANCE, 0.1f }, { HAMMER, -0.7f }, { BELL, 0.5f }, { DECAY, 2 }, { NOISE, 0.4f }, { COMP, 0.5f }, { LOW, 1 }, { MID, 5 }, { FREQ, 1300 }, { HIGH, 0 }, { VRATE, 0.15f }, { VDEPTH, 0.5f }, { CMIX, 0.45f }, { CRATE, 0.2f }, { CDEPTH, 0.8f }, { DTIME, 0.6f }, { DFEED, 0.6f }, { DMIX, 0.25f }, { RMIX, 0.6f }, { RDECAY, 9 }, { RTONE, 0.5f } } } };
+        { "HEIMWEG", { { SPREAD, 0.9f }, { VOICING, 0 }, { DISTANCE, 0.1f }, { HAMMER, -0.7f }, { BELL, 0.5f }, { DECAY, 2 }, { NOISE, 0.4f }, { COMP, 0.5f }, { LOW, 1 }, { MID, 5 }, { FREQ, 1300 }, { HIGH, 0 }, { VRATE, 0.15f }, { VDEPTH, 0.5f }, { CMIX, 0.45f }, { CRATE, 0.2f }, { CDEPTH, 0.8f }, { DTIME, 0.6f }, { DFEED, 0.6f }, { DMIX, 0.25f }, { RMIX, 0.6f }, { RDECAY, 9 }, { RTONE, 0.5f } } },
+        /* smoke over an open fire: the fundamental leads, the top stays open, drive and mechanics put a thin haze between the notes of a chord. From VELVET ... */
+        { "RAUCHERECKE", { { SPREAD, 0.45f }, { VOICING, -0.52f }, { DISTANCE, 0.45f }, { HAMMER, -0.4f }, { BELL, 0.12f }, { DECAY, 1.2f }, { NOISE, 1.35f }, { COMP, 0.3f }, { DRIVE, 0.32f }, { LOW, 4 }, { MID, 4 }, { FREQ, 820 }, { HIGH, 2 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
+        /* ... and from NIGHT SHIFT */
+        { "LAGERFEUER", { { SPREAD, 0.81f }, { VOICING, -0.4f }, { DISTANCE, 0.6f }, { BELL, 0.1f }, { NOISE, 1.4f }, { COMP, 0.15f }, { DRIVE, 0.52f }, { MID, 7 }, { FREQ, 780 }, { HIGH, 2 }, { CMIX, 0.37f }, { RDECAY, 6.4f }, { RMIX, 0.45f } } } };
     return p;
 }
 }
