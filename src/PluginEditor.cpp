@@ -80,14 +80,15 @@ void Control::mouseDown(const juce::MouseEvent &e)
     auto *p = panel.proc.param(param);
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
     if (e.mods.isCommandDown()) return;      /* (typing a value: swtd::ValueEntry) */
-    start = p->getValue(); open = true; swtd::gestureBegin(p); panel.show(this);
+    start = p->getValue(); open = true; from = 0; fine = e.mods.isShiftDown(); swtd::gestureBegin(p); panel.show(this);
     if (param == SAG) { const int v = (juce::roundToInt(start * 3) + 1) % 4; p->setValueNotifyingHost((float)v / 3.0f); winsize::keep("touch", v); }      /* it belongs to the keyboard: a new instance starts with it */
     else if (lamp) p->setValueNotifyingHost(start > 0.5f ? 0.0f : 1.0f);
 }
 void Control::mouseDrag(const juce::MouseEvent &e)
 {
     if (!open || lamp) return;
-    auto *p = panel.proc.param(param); const float v = juce::jlimit(0.0f, 1.0f, start - (float)e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 1100.0f : wave ? 160.0f : 240.0f));
+    const int way = e.getDistanceFromDragStartY(); if (fine != e.mods.isShiftDown() && !wave) { fine = !fine; start = panel.proc.param(param)->getValue(); from = way; }      /* Shift on the way: on from here, no jump */
+    auto *p = panel.proc.param(param); const float v = juce::jlimit(0.0f, 1.0f, start - (float)(way - from) / (e.mods.isShiftDown() ? 1100.0f : wave ? 160.0f : 240.0f));
     const float to = p->convertTo0to1(p->convertFrom0to1(v)); if (std::abs(to - p->getValue()) > 1e-6f) p->setValueNotifyingHost(to);
 }
 void Control::mouseUp(const juce::MouseEvent &e)

@@ -11,6 +11,7 @@ juce::String nt::shownAs(int param, float v)
     if (param == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
     if (param == CLEARLOW) return v > 0.5f ? "ON" : "OFF";
     if (param == VWAVE) { const char *n[] = { "SQUARE", "RAMP", "TRIANGLE", "SINE" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
+    if (param == VOL && v <= d.lo + 0.05f) return "OFF";      /* the last step is silence */
     const juce::String u(d.unit);
     if (u == "dB") return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB";
     if (u == "Hz") return (v < 10 ? juce::String(v, 2) : juce::String(juce::roundToInt(v))) + " Hz";
@@ -33,7 +34,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
         r.setSkewForCentre(d.mid);
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
-            .withValueFromStringFunction([p](const juce::String &t) { const float v = t.getFloatValue(); const juce::String u(DEF[p].unit); if (u == "x") { float a = DEF[p].lo, b = DEF[p].hi; for (int i = 0; i < 24; i++) { const float m = 0.5f * (a + b); (ne::decayOf(m) < v ? a : b) = m; } return 0.5f * (a + b); } return u == "s" ? v * 0.001f : u.isEmpty() ? v * 0.01f : v; })));
+            .withValueFromStringFunction([p](const juce::String &t) { if (p == VOL && t.trim().equalsIgnoreCase("off")) return DEF[p].lo; const float v = t.getFloatValue(); const juce::String u(DEF[p].unit); if (u == "x") { float a = DEF[p].lo, b = DEF[p].hi; for (int i = 0; i < 24; i++) { const float m = 0.5f * (a + b); (ne::decayOf(m) < v ? a : b) = m; } return 0.5f * (a + b); } return u == "s" ? v * 0.001f : u.isEmpty() ? v * 0.01f : v; })));
     }
     return l;
 }
@@ -78,22 +79,25 @@ void NachteuleProcessor::controls()
     ne::FxParams f; f.choRate = value(CRATE); f.choDepth = value(CDEPTH); f.choMix = value(CMIX); f.rvDecay = value(RDECAY); f.rvTone = value(RTONE); f.rvMix = value(RMIX);
     f.dlTime = value(DTIME); f.dlFb = value(DFEED); f.dlMix = value(DMIX); fx.set(f);
 }
+/* CLEAR LOW: crowded low notes make room for the lowest */
+float NachteuleProcessor::room(int n) const { for (int i = 0; i < n; i++) if (down[i] > 0) return n < 56 ? 0.45f * juce::jmin(1.0f, (float)(56 - n) / 8.0f) : 0.0f; return 0.0f; }
 void NachteuleProcessor::handle(const juce::MidiMessage &m)
 {
     if (m.isNoteOn()) {
         if (tuning.skips(m.getNoteNumber())) return;
         const int n = m.getNoteNumber();
-        int below = 0; for (int i = 0; i < n; i++) if (down[i] > 0) below = 1;
         const float s = value(SAG) / 3.0f, v = m.getFloatVelocity(); Move h; h.on = true; h.note = n;
-        h.speed = s > 0 ? 0.12f * (1 - 0.75f * s) + (1 - 0.12f * (1 - 0.75f * s)) * std::pow(v, 1 + 0.9f * s) : 0.12f + 0.88f * v;      /* a heavier key wants more force for the same tone */
-        h.cut = below && n < 56 ? 0.45f * juce::jmin(1.0f, (float)(56 - n) / 8.0f) : 0.0f;      /* CLEAR LOW: crowded low notes make room for the lowest */
+        h.speed = s > 0 ? 0.12f * (1 - 0.75f * s) + (1 - 0.12f * (1 - 0.75f * s)) * std::pow(v, 1 + 0.45f * s) : 0.12f + 0.88f * v;      /* a heavier key wants more force for the same tone */
+        h.cut = room(n);
         h.in = lag[n] = juce::roundToInt(s * (3.0f + 24.0f * std::pow(1 - v, 1.4f)) * 0.001f * (float)getSampleRate());
         put(h); down[n]++;
+        for (int i = n + 1; i < 56; i++) if (down[i] > 0) { engine.makeRoom(i, room(i)); for (int j = 0; j < waiting; j++) if (moves[j].on && moves[j].note == i) moves[j].cut = room(i); }
     } else if (m.isNoteOff()) {
         const int n = m.getNoteNumber(); down[n] = 0; Move h; h.note = n; h.in = lag[n]; put(h);
     } else if (m.isController() && m.getControllerNumber() == 64) engine.pedal((float)m.getControllerValue() / 127.0f);
-    else if (m.isAllNotesOff() || m.isAllSoundOff()) { engine.allOff(); waiting = 0; std::fill(std::begin(down), std::end(down), 0); }
+    else if (m.isAllNotesOff() || m.isAllSoundOff()) quiet();
 }
+void NachteuleProcessor::quiet() { engine.allOff(); waiting = 0; std::fill(std::begin(down), std::end(down), 0); }
 void NachteuleProcessor::put(Move h)
 {
     for (int i = 0; i < waiting; i++) if (moves[i].note == h.note) h.in = juce::jmax(h.in, moves[i].in + 1);      /* one key never overtakes itself */
@@ -132,7 +136,8 @@ void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
         const int at = juce::jlimit(0, n, meta.samplePosition);
         if (at > pos) { out(pos, at); pos = at; }
         const auto msg = meta.getMessage();
-        if (!midiLearn.handle(msg, *this)) handle(msg);
+        if (msg.isController() && msg.getControllerNumber() == 64) handle(msg);      /* the pedal is never learned away */
+        else if (!midiLearn.handle(msg, *this)) handle(msg);
     }
     if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
@@ -161,9 +166,9 @@ void NachteuleProcessor::setStateInformation(const void *data, int size)
     if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
-            if ((int)t.getProperty("curve", 1) < CURVE) for (int p : { DECAY, NOISE }) {
+            if (const int curve = (int)t.getProperty("curve", 1); curve < CURVE) for (int p : { DECAY, NOISE }) {
                 auto c = t.getChildWithProperty("id", DEF[p].id); const float v = c.isValid() ? (float)c.getProperty("value", 0.0) : 0.0f;
-                if (c.isValid() && std::isfinite(v)) c.setProperty("value", fromBefore(p, v), nullptr);
+                if (c.isValid() && std::isfinite(v)) c.setProperty("value", fromBefore(p, v, curve), nullptr);
             }
             uiScale = (double)t.getProperty("uiScale", 0.0);
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());

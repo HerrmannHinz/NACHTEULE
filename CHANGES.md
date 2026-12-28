@@ -1,6 +1,13 @@
 # Changes
 
 ## Unreleased
+- [minor] Nine new sounds: DIENSTSCHLUSS, BARHOCKER, NACHTBUS, KELLERKLUB, HINTERHOF, MITTERNACHTSSOLO, LEUCHTREKLAME, IMBISSBUDE, HEIMWEG.
+- The same touch on a key that still rings is as loud as the first one. It came out up to 9 dB louder or 6 dB softer, depending on the moment.
+- Even keys: soft notes are less far below hard ones, middle and high keys follow the touch like the low ones, neighbours differ less. SAG HEAVY asks for less force.
+- BELL is heard up to the high keys, HAMMER also with BELL at 0, NOISE from the first half of its way on. Older projects and own sounds keep their NOISE.
+- CLEAR LOW: the order in which the keys of a chord arrive no longer changes its level.
+- VELVET and NEON FOG: the upper octaves are no longer lost.
+- The sustain pedal can no longer be taken by MIDI Learn. Shift while turning a knob does not jump. VOLUME shows OFF at its end. No hanging notes after a bypass.
 
 ## 1.3
 - Microtuning: it plays in the scale of M1CR0 or any other MTS-ESP master in your project, every key and every sound. Held notes follow when the scale changes <!-- no-announce -->

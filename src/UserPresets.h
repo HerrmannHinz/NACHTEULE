@@ -34,7 +34,7 @@ inline juce::String save(NachteuleProcessor &p, juce::String name, const juce::S
 inline bool load(NachteuleProcessor &p, const juce::String &name)
 {
     const auto x = juce::parseXML(file(name)); if (x == nullptr || !x->hasTagName("NACHTEULE")) return false;
-    for (int i = 0; i < nt::NPARAM; i++) if (nt::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(nt::DEF[i].id, nt::DEF[i].def); if (!std::isfinite(v)) v = nt::DEF[i].def; else if (x->getIntAttribute("format", 1) < nt::CURVE && x->hasAttribute(nt::DEF[i].id)) v = nt::fromBefore(i, (float)v); q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(nt::DEF[i].lo, nt::DEF[i].hi, (float)v))); }
+    for (int i = 0; i < nt::NPARAM; i++) if (nt::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(nt::DEF[i].id, nt::DEF[i].def); if (!std::isfinite(v)) v = nt::DEF[i].def; else if (x->hasAttribute(nt::DEF[i].id)) v = nt::fromBefore(i, (float)v, x->getIntAttribute("format", 1)); q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(nt::DEF[i].lo, nt::DEF[i].hi, (float)v))); }
     p.setUserName(name); return true;
 }
 }
