@@ -1,7 +1,7 @@
 # Changes
 
 ## Unreleased
-- [minor] Eleven new sounds: DIENSTSCHLUSS, BARHOCKER, NACHTBUS, KELLERKLUB, HINTERHOF, MITTERNACHTSSOLO, LEUCHTREKLAME, IMBISSBUDE, HEIMWEG, RAUCHERECKE, LAGERFEUER.
+- [minor] Thirteen new sounds: DIENSTSCHLUSS, BARHOCKER, NACHTBUS, KELLERKLUB, HINTERHOF, MITTERNACHTSSOLO, LEUCHTREKLAME, IMBISSBUDE, HEIMWEG, RAUCHERECKE, LAGERFEUER, ASCHENBECHER, DUNSTKREIS.
 - VOICING reaches further to its full side: there the fundamental leads and the octave steps back, as on the real instrument from middle C up. From 0 up it is as it was.
 - The same touch on a key that still rings is as loud as the first one. It came out up to 9 dB louder or 6 dB softer, depending on the moment.
 - Even keys: soft notes are less far below hard ones, middle and high keys follow the touch like the low ones, neighbours differ less. SAG HEAVY asks for less force.
