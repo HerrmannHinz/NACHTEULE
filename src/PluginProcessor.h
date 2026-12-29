@@ -67,13 +67,13 @@ inline const std::vector<Preset> &presets()
         /* the way home: pads of tine, far away */
         { "HEIMWEG", { { SPREAD, 0.9f }, { VOICING, 0 }, { DISTANCE, 0.1f }, { HAMMER, -0.7f }, { BELL, 0.5f }, { DECAY, 2 }, { NOISE, 0.4f }, { COMP, 0.5f }, { LOW, 1 }, { MID, 5 }, { FREQ, 1300 }, { HIGH, 0 }, { VRATE, 0.15f }, { VDEPTH, 0.5f }, { CMIX, 0.45f }, { CRATE, 0.2f }, { CDEPTH, 0.8f }, { DTIME, 0.6f }, { DFEED, 0.6f }, { DMIX, 0.25f }, { RMIX, 0.6f }, { RDECAY, 9 }, { RTONE, 0.5f } } },
         /* smoke over an open fire: the fundamental leads, the top stays open, drive and mechanics put a thin haze between the notes of a chord. From VELVET ... */
-        { "RAUCHERECKE", { { SPREAD, 0.45f }, { VOICING, -0.52f }, { DISTANCE, 0.45f }, { HAMMER, -0.4f }, { BELL, 0.12f }, { DECAY, 1.2f }, { NOISE, 1.35f }, { COMP, 0.3f }, { DRIVE, 0.32f }, { LOW, 4 }, { MID, 4 }, { FREQ, 820 }, { HIGH, 2 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
+        { "RAUCHERECKE", { { SPREAD, 0.45f }, { VOICING, -0.52f }, { DISTANCE, 0.45f }, { HAMMER, -0.4f }, { BELL, 0.12f }, { DECAY, 1.2f }, { NOISE, 1.35f }, { COMP, 0.3f }, { DRIVE, 0.1f }, { LOW, -3 }, { MID, 4 }, { FREQ, 820 }, { HIGH, 2 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
         /* ... from NIGHT SHIFT ... */
-        { "LAGERFEUER", { { SPREAD, 0.81f }, { VOICING, -0.4f }, { DISTANCE, 0.6f }, { BELL, 0.1f }, { NOISE, 1.4f }, { COMP, 0.15f }, { DRIVE, 0.52f }, { LOW, 1 }, { MID, 7 }, { FREQ, 780 }, { HIGH, 2 }, { CMIX, 0.37f }, { RDECAY, 6.4f }, { RMIX, 0.45f } } },
+        { "LAGERFEUER", { { SPREAD, 0.81f }, { VOICING, -0.4f }, { DISTANCE, 0.6f }, { BELL, 0.1f }, { NOISE, 1.4f }, { COMP, 0.15f }, { DRIVE, 0.1f }, { LOW, -1 }, { MID, 7 }, { FREQ, 780 }, { HIGH, 2 }, { CMIX, 0.37f }, { RDECAY, 6.4f }, { RMIX, 0.45f } } },
         /* ... from INIT, with less smoke: it keeps its bite. LOW comes down in these, the fundamental brings the body itself ... */
-        { "ASCHENBECHER", { { VOICING, -0.3f }, { DISTANCE, 0.5f }, { BELL, 0.2f }, { NOISE, 1.35f }, { COMP, 0.2f }, { DRIVE, 0.25f }, { LOW, 1 }, { MID, 7 }, { FREQ, 1200 }, { HIGH, 5 } } },
+        { "ASCHENBECHER", { { VOICING, -0.3f }, { DISTANCE, 0.5f }, { BELL, 0.2f }, { NOISE, 1.35f }, { COMP, 0.2f }, { DRIVE, 0.1f }, { LOW, -3 }, { MID, 7 }, { FREQ, 1200 }, { HIGH, 5 } } },
         /* ... and from NEON FOG */
-        { "DUNSTKREIS", { { SPREAD, 0.8f }, { VOICING, -0.55f }, { DISTANCE, 0.45f }, { HAMMER, -0.5f }, { BELL, 0.2f }, { DECAY, 1.55f }, { NOISE, 1.3f }, { COMP, 0.2f }, { DRIVE, 0.3f }, { LOW, 1 }, { MID, 5 }, { FREQ, 950 }, { HIGH, 3 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.5f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.28f }, { DTIME, 0.52f }, { DFEED, 0.5f } } } };
+        { "DUNSTKREIS", { { SPREAD, 0.8f }, { VOICING, -0.55f }, { DISTANCE, 0.45f }, { HAMMER, -0.5f }, { BELL, 0.2f }, { DECAY, 1.55f }, { NOISE, 1.3f }, { COMP, 0.2f }, { DRIVE, 0.1f }, { LOW, -4 }, { MID, 5 }, { FREQ, 950 }, { HIGH, 3 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.5f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.28f }, { DTIME, 0.52f }, { DFEED, 0.5f } } } };
     return p;
 }
 }
